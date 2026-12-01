@@ -10,7 +10,7 @@ OUT=${OUT:-/out}
 if [ -z "${SKIP_DNF:-}" ]; then
   dnf install -y --setopt=retries=20 --setopt=timeout=120 gcc14 gcc14-c++ cmake ninja-build git \
     openssl-devel perl zip unzip tar pkgconf-pkg-config autoconf automake libtool kernel-headers \
-    python3 make findutils which diffutils
+    python3 make findutils which diffutils patch
 fi
 mkdir -p "$WORK"
 cd "$WORK"
