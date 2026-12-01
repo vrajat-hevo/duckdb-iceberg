@@ -2,8 +2,10 @@ name: Hevo iceberg extension build
 
 # Builds the DuckDB v2.0.0 iceberg extension with concurrent MERGE actions (branch hevo/v2.0.0-mergepar,
 # commit e6980311) for one platform, verifies it the way the Hevo loader image uses it, and attaches
-# it to the v2.0.0-mergepar1 release. Manual only.
+# it to the v2.0.0-mergepar1 release. Runs on a push to hevo/build-release (linux_arm64).
 on:
+  push:
+    branches: [hevo/build-release]
   workflow_dispatch:
     inputs:
       platform:
@@ -37,7 +39,7 @@ jobs:
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
-          name: iceberg-${{ inputs.platform }}
+          name: iceberg-${{ inputs.platform || 'linux_arm64' }}
           path: out/
           if-no-files-found: error
 
@@ -49,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: iceberg-${{ inputs.platform }}
+          name: iceberg-${{ inputs.platform || 'linux_arm64' }}
           path: out
       - name: Iceberg REST catalog
         run: |
@@ -65,15 +67,15 @@ jobs:
           pip install duckdb==2.0.0
           python .github/hevo/verify_ext.py out/iceberg.duckdb_extension http://localhost:8181 | tee verify.log
           grep -q VERIFY_OK verify.log
-          mv out/iceberg.duckdb_extension "out/iceberg-v2.0.0-mergepar1-${{ inputs.platform }}.duckdb_extension"
-          (cd out && sha256sum "iceberg-v2.0.0-mergepar1-${{ inputs.platform }}.duckdb_extension" \
-            > "iceberg-v2.0.0-mergepar1-${{ inputs.platform }}.duckdb_extension.sha256")
+          mv out/iceberg.duckdb_extension "out/iceberg-v2.0.0-mergepar1-${{ inputs.platform || 'linux_arm64' }}.duckdb_extension"
+          (cd out && sha256sum "iceberg-v2.0.0-mergepar1-${{ inputs.platform || 'linux_arm64' }}.duckdb_extension" \
+            > "iceberg-v2.0.0-mergepar1-${{ inputs.platform || 'linux_arm64' }}.duckdb_extension.sha256")
           cat out/*.sha256 out/iceberg_commit.txt out/submodules.txt out/vcpkg_commit.txt
       - name: Attach to release
-        if: ${{ inputs.upload }}
+        if: ${{ github.event_name == 'push' || inputs.upload }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload v2.0.0-mergepar1 -R ${{ github.repository }} \
-            "out/iceberg-v2.0.0-mergepar1-${{ inputs.platform }}.duckdb_extension" \
-            "out/iceberg-v2.0.0-mergepar1-${{ inputs.platform }}.duckdb_extension.sha256"
+            "out/iceberg-v2.0.0-mergepar1-${{ inputs.platform || 'linux_arm64' }}.duckdb_extension" \
+            "out/iceberg-v2.0.0-mergepar1-${{ inputs.platform || 'linux_arm64' }}.duckdb_extension.sha256"
