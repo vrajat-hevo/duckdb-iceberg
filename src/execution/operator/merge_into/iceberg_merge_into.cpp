@@ -32,6 +32,16 @@ PhysicalOperator &IcebergCatalog::PlanMergeInto(ClientContext &context, Physical
 	try {
 		auto &result = Catalog::PlanMergeInto(context, planner, op, plan);
 		irc_transaction.planning_merge_into = false;
+		// Iceberg actions write their own files and stage metadata under locks, so they can append concurrently:
+		// run all actions in parallel instead of one after the other (which buffers every row of later actions).
+		auto &merge_op = result.Cast<PhysicalMergeInto>();
+		merge_op.serialize_actions = false;
+		merge_op.parallel = !op.return_chunk;
+		for (auto &action : merge_op.actions) {
+			if (action->source) {
+				action->source->parallel = merge_op.parallel;
+			}
+		}
 		idx_t delete_action_index = 0;
 		auto register_delete = [&](IcebergDelete &delete_op) {
 			delete_op.merge_action = true;

@@ -165,6 +165,8 @@ public:
 
 	unordered_set<string> looked_up_entries;
 	mutex lock;
+	//! Serializes ApplyTableUpdate: concurrent MERGE action sinks stage their snapshots from different threads
+	mutex table_update_lock;
 
 	unordered_map<string, SchemaPropertyUpdates> schema_property_updates;
 };

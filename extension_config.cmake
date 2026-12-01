@@ -16,6 +16,7 @@ duckdb_extension_load(json)
 duckdb_extension_load(iceberg
     SOURCE_DIR ${CMAKE_CURRENT_LIST_DIR}
     LOAD_TESTS
+    EXTENSION_VERSION 4c0c0874c4-mergepar
 )
 # Static registration order is also database startup load order. Avro above and
 # Parquet here must precede Iceberg, so fresh databases (including CSV result readers)

@@ -1063,6 +1063,8 @@ IcebergTable &IcebergTransaction::RenameTable(IcebergTable &table, const string 
 
 void ApplyTableUpdate(IcebergTable &table_info, IcebergTransaction &iceberg_transaction,
                       const std::function<void(IcebergTable &)> &callback) {
+	// MERGE actions can finalize concurrently - serialize their lookups of the alter and the table state
+	lock_guard<mutex> guard(iceberg_transaction.table_update_lock);
 	auto &alter = iceberg_transaction.GetOrCreateAlter();
 	auto &updated_table = alter.GetOrInitializeTable(table_info);
 	callback(updated_table);
