@@ -61,7 +61,7 @@ jobs:
       - name: Iceberg REST catalog
         run: |
           mkdir -p /tmp/wh && chmod 777 /tmp/wh
-          docker run -d --name ice-rest --user "$(id -u):$(id -g)" -p 8181:8181 -v /tmp/wh:/tmp/wh \
+          docker run -d --name ice-rest -p 8181:8181 -v /tmp/wh:/tmp/wh \
             -e CATALOG_WAREHOUSE=file:///tmp/wh apache/iceberg-rest-fixture:1.10.0
           for i in $(seq 1 30); do curl -sf localhost:8181/v1/config && break; sleep 2; done
       - uses: actions/setup-python@v5
@@ -70,7 +70,8 @@ jobs:
       - name: Verify
         run: |
           pip install duckdb==2.0.0
-          python .github/hevo/verify_ext.py out/iceberg.duckdb_extension http://localhost:8181 | tee verify.log
+          # DuckDB writes data files into the warehouse the catalog container owns, so run it as root.
+          sudo env "PATH=$PATH" "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" python .github/hevo/verify_ext.py out/iceberg.duckdb_extension http://localhost:8181 | tee verify.log
           grep -q VERIFY_OK verify.log
           mv out/iceberg.duckdb_extension "out/iceberg-v2.0.0-mergepar1-${{ inputs.platform || 'linux_arm64' }}.duckdb_extension"
           (cd out && sha256sum "iceberg-v2.0.0-mergepar1-${{ inputs.platform || 'linux_arm64' }}.duckdb_extension" \
